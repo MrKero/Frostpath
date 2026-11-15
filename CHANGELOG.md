@@ -2,6 +2,22 @@
 
 Alle Versionen von Frostpath (bis 2.8 „Eisrutsche“), neueste zuerst.
 
+## 2.12.0
+
+- Vier neue Musikstücke: Polarnacht, Eisvogel, Gletscherwind und Nordlicht-Walzer
+
+## 2.11.2
+
+- Das Geheimwelt-Stück erscheint in der Musikliste erst nach dem ersten geschafften Geheimlevel
+
+## 2.11.1
+
+- Musik: nur ein Stück wählbar, Stücke direkt wechseln und in den Einstellungen anhören
+
+## 2.11.0
+
+- Entspannte Hintergrundmusik (3 Stücke mit Pausen, eigene Musik für Geheimlevel), in den Einstellungen abschaltbar
+
 ## 2.10.1
 
 - „Weiter“-Knopf in bereits geschafften Levels, gefundene Juwelen und Portale in der Levelvorschau

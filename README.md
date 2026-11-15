@@ -23,6 +23,7 @@ Der Spielstand liegt nur auf deinem Gerät (`localStorage`). In den Einstellunge
 - **Zufallslevel** im Spiel: Items, Schwierigkeit und randlos wählen, gelungene Level im Bau-Modus speichern
 - **Bau-Modus** mit Editor, Lösungsprüfung (Par), Lösungs-Helfer („Lösbar machen“), Teilen per Code
 - **Shop** mit Mützen, Gesichtern, Augenfarben, Anzügen, Schuhen (inkl. Spike-Schuhen) und Handgegenständen
+- **Hintergrundmusik**: sieben entspannte Stücke im Wechsel mit Pausen oder nur ein Lieblingsstück, eigenes Stück für Geheimlevel, Vorschau in den Einstellungen – alles live erzeugt
 - **27 Erfolge**, Geisterlauf, Tipps, Statistiken, drei Sprachen (Deutsch, Englisch, Türkisch)
 
 ## Spielelemente
@@ -52,6 +53,7 @@ src/
   tiles.js      Pixel-Art: Felder, Figur, Shop-Artikel, Spielfeld zeichnen
   i18n.js       Texte (de/en/tr), Version und Versionsverlauf
   app.js        Oberfläche: Menüs, Spiel, Editor, Shop, Erfolge, Speichern
+  music.js      Hintergrundmusik: Mini-Synthesizer und acht eigene Stücke
   shell.html    HTML-Gerüst + CSS (Schrift „Press Start 2P“ eingebettet)
 levels/         eingebaute Welten als JSON
 assets/         App-Icons

@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..'),src=f=>fs.readFileSync(path.join(root,'src',f),'utf8'),lvl=f=>fs.readFileSync(path.join(root,'levels',f),'utf8').trim();
 const WORLDS={__KANTO__:'kanto.json',__FROSTKRONE__:'frostkrone.json',__NORDLICHT__:'nordlicht.json',__GLETSCHER__:'gletscher.json',__STERNENFROST__:'sternenfrost.json',__ENDLOS__:'endlos.json',__POLARWIRBEL__:'polarwirbel.json'};
-let app=src('app.js');for(const[k,f]of Object.entries(WORLDS))app=app.replace(k,()=>lvl(f));
+let app=src('music.js')+'\n'+src('app.js');for(const[k,f]of Object.entries(WORLDS))app=app.replace(k,()=>lvl(f));
 let html=src('shell.html').replace('__ENGINE__',()=>src('engine.js')).replace('__TILES__',()=>src('tiles.js')+'\n'+src('i18n.js')).replace('__APP__',()=>app);
 const ver=(src('i18n.js').match(/APP_VERSION='([^']+)'/)||[])[1]||'dev';
 const pwa=process.argv.includes('--pwa');

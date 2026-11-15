@@ -66,7 +66,7 @@ function snd(type){if(type==='unlock'){wail();return}if(S.mute)return;try{AC=AC|
   if(!seq)return;let t=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.01);t+=d}}
 
 // ---- UI-Helfer ----
-function show(id){if(id!=='settings'){CODES_ON=false;keremN=0}if(id!=='home')EGG_ON=false;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));closeDlg()}
+function show(id){if(id!=='settings'){CODES_ON=false;keremN=0}if(id!=='home')EGG_ON=false;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));closeDlg();if(id!=='game'&&id!=='home'&&typeof musicMode==='function')musicMode('normal')}
 function dialog(html,btns,cls){const ov=$('dlg');$('dlgBody').innerHTML=html;$('dlgBox').className='tbox'+(cls?' '+cls:'');const b=$('dlgBtns');b.innerHTML='';
   (btns||[{t:t('ok')}]).forEach(x=>{const e=document.createElement('button');e.className='pbtn'+(x.cls?' '+x.cls:'');if(x.h)e.innerHTML=x.h;else e.textContent=x.t;e.onclick=()=>{if(!x.keep)closeDlg();x.fn&&x.fn(e)};b.appendChild(e)});
   ov.classList.add('on')}
@@ -146,7 +146,7 @@ function play(L,meta){const P=prep(L);let par=meta.mode==='play'?L.par:null;if(p
   $('gTitle').textContent=meta.title;$('gPar').textContent=par??'?';$('gMoves').textContent=0;
   $('gWrap').textContent=L.wrap?t('wrapOpen'):'';$('gWrap').style.visibility=L.wrap?'visible':'hidden';$('gBoard').classList.toggle('wrapon',!!L.wrap);
   $('gUndo').style.display=canUndo()?'':'none';hintLabel();hideDeath();gStats();gNextBtn();
-  clearFx();if(spk)setTimeout(()=>toast(G&&G.walk?'👟 '+t('spikeOn'):'👟 '+t('spikeOff')),350);$('say').classList.remove('on');$('game').classList.toggle('snowy',!!S.snow);$('game').classList.toggle('secretlv',!!L.secret);mystSparks($('gBoard'),!!L.secret);show('game');requestAnimationFrame(()=>{gFit();gDraw()})}
+  clearFx();if(spk)setTimeout(()=>toast(G&&G.walk?'👟 '+t('spikeOn'):'👟 '+t('spikeOff')),350);$('say').classList.remove('on');$('game').classList.toggle('snowy',!!S.snow);$('game').classList.toggle('secretlv',!!L.secret);mystSparks($('gBoard'),!!L.secret);show('game');musicMode(L.secret?'secret':'normal');requestAnimationFrame(()=>{gFit();gDraw()})}
 // Spike-Spuren: nur die letzten 3 Felder, verblassen langsam
 const PRINT=[0,1,2,3].map(d=>{const c=mk(),x=c.getContext('2d');const dots=[[5,3],[4,5],[6,5],[5,7],[4,9],[6,9],[10,6],[9,8],[11,8],[10,10],[9,12],[11,12]];
   dots.forEach(([a,b])=>{const[px,py]=d===0?[a,b]:d===1?[15-a,15-b]:d===2?[b,15-a]:[15-b,a];x.fillStyle='rgba(20,60,110,.8)';x.fillRect(px,py,1,1);x.fillStyle='rgba(255,255,255,.75)';x.fillRect(px+1>15?px:px+1,py,1,1)});return c});
@@ -620,9 +620,23 @@ function importDlg(){dialog(`<div class="dt">${t('importTitle')}</div>${t('impor
   const m=decode($('imc').value);if(!m){$('imc').classList.add('bad');return}curOrt().levels.push(m);persist();closeDlg();buildOrt()}}])}
 
 // ---- Einstellungen ----
+// Amethyst erscheint in der Musikliste erst, wenn ein Geheimlevel geschafft wurde
+function secretWon(){return BUILTIN.some(w=>w.places.some(p=>p.levels.some((l,i)=>l.secret&&S.stars[p.id+'-'+i])))}
 function buildSettings(){const l=$('langs');l.innerHTML='';
   LANGS.forEach(([c,f,n])=>{const b=document.createElement('button');b.className='langb'+(c===LANG?' on':'');b.innerHTML=`<span class="flag">${f}</span><span>${n}</span>${c===LANG?'<span class="chk2">✓</span>':''}`;
     b.onclick=()=>{LANG=c;S.lang=c;persist();applyLang();buildSettings();snd('ui')};l.appendChild(b)});
+  $('sMusic').classList.toggle('on',S.music!==false);$('sMusic').setAttribute('aria-checked',S.music!==false?'true':'false');$('sMusicVol').value=Math.round((S.musicVol==null?.6:S.musicVol)*100);
+  $('sMusic').onclick=()=>{S.music=S.music===false;persist();snd('ui');musicMode();buildSettings()};
+  $('sMusicVol').oninput=e=>{S.musicVol=e.target.value/100;if(MU.out)MU.out.gain.setTargetAtTime(musicVol(),AC.currentTime,.05)};$('sMusicVol').onchange=()=>persist();
+  $('sMusicMode').querySelectorAll('button').forEach(bt=>{bt.classList.toggle('on',(S.musicPlay||'all')===bt.dataset.m);bt.onclick=()=>{S.musicPlay=bt.dataset.m;if(!S.musicSong)S.musicSong=(MU.cur&&MU.cur.id)||'snow';persist();snd('ui');musicMode();buildSettings()}});
+  $('sMusicSkip').classList.toggle('hide',S.musicPlay==='one');
+  const ml=$('sMusicList');ml.innerHTML='';const VIS=[...MTRACKS.filter(tr=>!tr.secret),...MTRACKS.filter(tr=>tr.secret&&secretWon())];VIS.forEach(tr=>{const r=document.createElement('div');const pick=S.musicPlay==='one'&&S.musicSong===tr.id;r.className='mtrk'+(tr.secret?' sec':'')+(pick?' pick':'');
+    r.innerHTML=`<button class="pbtn sm mpl" aria-label="${t('musicPrev')}">▶</button><div class="mtn"><b>${t('mt_'+tr.id)}</b><small>${t('mtag_'+tr.id)}</small></div><span class="mck">${pick?'✓':''}</span>`;
+    r.querySelector('.mpl').onclick=e=>{e.stopPropagation();songPreview(tr.id);muRows()};
+    r.onclick=()=>{if(S.musicPlay!=='one')return;S.musicSong=tr.id;persist();snd('ui');if(musicAllowed()&&!(MU.cur&&MU.cur.id===tr.id)){MU.preview=false;songStart(tr)}buildSettings()};ml.appendChild(r)});
+  const muRows=()=>ml.querySelectorAll('.mtrk').forEach((r,i)=>{const on=MU.cur&&MU.cur.id===VIS[i].id;r.classList.toggle('playing',!!on);r.querySelector('.mpl').textContent=on?'■':'▶'});muRows();
+  $('sMusicSkip').onclick=()=>{if(!musicAllowed()){toast(S.mute?t('musicMuted'):t('musicOffT'));return}if(MU.mode==='secret')return;const cur=MU.cur;if(cur)MU.last=cur.id;songStop(1.2);setTimeout(()=>{if(musicAllowed()&&!MU.cur)songStart(nextSong())},1300);snd('ui')};
+  clearInterval(window._muNow);const upd=()=>{if($('sMusicNow'))$('sMusicNow').textContent='♪ '+musicNow();if($('sMusicList'))muRows()};upd();window._muNow=setInterval(upd,1000);
   $('sAuto').classList.toggle('on',!!S.autoUpdate);$('sAuto').setAttribute('aria-checked',S.autoUpdate?'true':'false');
   $('sCodes').classList.toggle('on',CODES_ON);$('sCodeMsg').textContent='';$('sCodeIn').value='';buildBak();$('sVer').textContent=APP_VERSION;$('sDate').textContent=new Date(APP_DATE+'T12:00:00').toLocaleDateString(LANG==='en'?'en-GB':LANG==='tr'?'tr-TR':'de-DE',{day:'2-digit',month:'long',year:'numeric'});
   $('sMade').innerHTML=`<span>${t('madeBy',{k:'<button class="kerem" id="kerem">Kerem</button>'})}</span>`;$('kerem').onclick=keremAnim;
@@ -730,7 +744,7 @@ function buildShop(){$('shTok').innerHTML=coin()+' '+S.tokens;document.querySele
 const SPK='<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges"><rect x="1" y="6" width="3" height="4" fill="#fff"/><rect x="4" y="5" width="1" height="6" fill="#fff"/><rect x="5" y="4" width="1" height="8" fill="#fff"/><rect x="6" y="3" width="1" height="10" fill="#fff"/><rect x="7" y="2" width="1" height="12" fill="#fff"/>',
   MIC=SPK+'<rect x="9" y="6" width="1" height="4" fill="#bde5f6"/><rect x="11" y="4" width="1" height="2" fill="#bde5f6"/><rect x="12" y="6" width="1" height="4" fill="#bde5f6"/><rect x="11" y="10" width="1" height="2" fill="#bde5f6"/><rect x="13" y="3" width="1" height="2" fill="#bde5f6"/><rect x="14" y="5" width="1" height="6" fill="#bde5f6"/><rect x="13" y="11" width="1" height="2" fill="#bde5f6"/></svg>',
   MIC_OFF=SPK+'<g fill="#ff6a6a"><rect x="9" y="5" width="2" height="2"/><rect x="13" y="5" width="2" height="2"/><rect x="11" y="7" width="2" height="2"/><rect x="9" y="9" width="2" height="2"/><rect x="13" y="9" width="2" height="2"/></g></svg>';
-function home(secret){G=null;SECRET=!!secret;EGG_ON=!SECRET&&EGG_NEXT;EGG_NEXT=false;$('home').classList.toggle('secret',SECRET);mystSparks($('hBoard'),SECRET);buildGemBtn();$('hSecret').innerHTML=SECRET?secretBox():'';$('hLogo').classList.toggle('gold',!!S.golden);$('mute').innerHTML=S.mute?MIC_OFF:MIC;$('mute').setAttribute('aria-label',S.mute?t('soundOff'):t('soundOn'));show('home');requestAnimationFrame(()=>homeInit())}
+function home(secret){G=null;SECRET=!!secret;EGG_ON=!SECRET&&EGG_NEXT;EGG_NEXT=false;$('home').classList.toggle('secret',SECRET);if(typeof musicMode==='function')setTimeout(()=>musicMode(SECRET?'secret':'normal'),0);mystSparks($('hBoard'),SECRET);buildGemBtn();$('hSecret').innerHTML=SECRET?secretBox():'';$('hLogo').classList.toggle('gold',!!S.golden);$('mute').innerHTML=S.mute?MIC_OFF:MIC;$('mute').setAttribute('aria-label',S.mute?t('soundOff'):t('soundOn'));show('home');requestAnimationFrame(()=>homeInit())}
 // Titelbild: kleine Spielwiese – die Figur wird selbst gesteuert (Wischen über das Bild oder Pfeiltasten)
 const HOME_MAP={map:['K#.#.#K','_.....k','.......','#k.S.K#'],wrap:true},HOME_EGG={map:['K#.#.#K','_....*k','.......','#k.S.K#'],wrap:true},HOME_SECRET={map:['K.A..#K','O_.<v.k','*..>..*','#k.S.A#'],wrap:true};
 let SECRET=false;
@@ -774,7 +788,7 @@ $('hGems').onclick=()=>{snd('ui');gemsDlg()};
 $('hAch').onclick=()=>{snd('ui');buildAch();show('achv')};$('aBack').onclick=()=>home();
 $('hLogo').onclick=logoTap;
 $('hSet').onclick=()=>{snd('ui');buildSettings();show('settings')};$('sBack').onclick=()=>home();
-$('mute').onclick=()=>{const was=S.mute;S.mute=false;snd(was?'item':'bump');S.mute=!was;persist();$('mute').innerHTML=S.mute?MIC_OFF:MIC;$('mute').setAttribute('aria-label',S.mute?t('soundOff'):t('soundOn'))};
+$('mute').onclick=()=>{const was=S.mute;S.mute=false;snd(was?'item':'bump');S.mute=!was;persist();musicMode();$('mute').innerHTML=S.mute?MIC_OFF:MIC;$('mute').setAttribute('aria-label',S.mute?t('soundOff'):t('soundOn'))};
 $('wBack').onclick=()=>home();$('pBack').onclick=()=>{buildWorlds();show('worlds')};$('lBack').onclick=()=>{buildPlaces();show('places')};
 $('gBack').onclick=gBack;$('gUndo').onclick=gUndo;$('gReset').onclick=()=>gReset(true);
 $('death').addEventListener('pointerup',e=>{if(Date.now()-($('death')._t||0)<350)return;gReset()});$('gHint').onclick=gHint;
