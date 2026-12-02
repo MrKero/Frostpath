@@ -133,7 +133,7 @@ function lvPreview(p,i,n){const L=p.levels[i],cv=$('lPv'),st=S.stars[p.id+'-'+i]
     if(L.sec.join('').includes('Y')){const si=secretAfter(p.levels,i);if(si>=0&&S.portals[p.id+'-'+si])fs.push('🌀 '+t('pvPortal'))}}
   $('lPvInfo').innerHTML=`Par ${L.par||'?'} · <span class="lpst">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span>`+(fs.length?`<span class="lpsec">${fs.join(' · ')}</span>`:'');$('lStart').onclick=()=>{snd('ui');playPlace(i)}}
 function lvName(L,p,i){return(L.nm&&(L.nm[LANG]||L.nm.de))||L.name||(p.name+' '+(i+1))}
-function playPlace(i){const p=curPlace();const L=p.levels[i];play(L,{mode:'play',li:i,title:lvName(L,p,i)})}
+function playPlace(i,from){const p=curPlace();const L=p.levels[i];play(L,{mode:'play',li:i,from,title:lvName(L,p,i)})}
 // Geheimlevel hinter einem Portal: das nächste als geheim markierte Level nach dem aktuellen
 function secretAfter(levels,i){for(let k=i+1;k<levels.length;k++){if(levels[k].secret)return k;}return -1}
 
@@ -250,7 +250,7 @@ function autoNext(){if(!G||!G.auto)return;const d=G.auto.shift();if(d==null){G.a
 function stopAnim(){G.tok++;clearFx();G.busy=false;G.trapped=false;$('gPl').style.filter=''}
 // Zurück: bricht laufende Animationen sauber ab (nur im Bau-Modus)
 function gUndo(){if(!G||!canUndo()||!G.hist.length||G.ghost)return;stopAnim();hideDeath();const h=G.hist.pop();G.st=h.st;G.dir=h.dir;G.dead=false;G.won=false;G.auto=null;closeDlg();gDraw();snd('ui')}
-function gReset(manual){if(!G)return;if(G.ghost){G.ghost=false;endGhostUI()}G.vk=null;if(manual===true&&!G.dead&&!G.trapped&&G.hist.length)G.restarts++;stopAnim();hideDeath();gStats();G.st=initState(G.P);G.hist=[];G.dead=false;G.won=false;G.auto=null;G.dir=1;closeDlg();gDraw()}
+function gReset(manual){if(!G)return;if(G.ghost){G.ghost=false;endGhostUI()}G.vk=null;if(manual===true&&!G.dead&&!G.trapped&&G.hist.length)G.restarts++;stopAnim();hideDeath();gStats();G.st=initState(G.P);G.hist=[];G.dead=false;G.won=false;G.auto=null;G.dir=1;G.hits={};document.querySelectorAll('#gIn .gemfx,#gIn .portalfx2').forEach(e=>e.remove());closeDlg();gDraw()}
 const freeHints=()=>G&&(G.meta.mode==='test'||G.meta.mode==='bau');
 // „Weiter“ während des Spielens, wenn das Level schon einmal geschafft wurde
 function gNextBtn(){const M=G&&G.meta,b=$('gNext');let nx=-1;if(M&&M.mode==='play'){const p=curPlace();if(p&&S.stars[p.id+'-'+M.li]){nx=nextNormal(p,M.li);if(nx>=0&&!lvOpen(p,nx))nx=-1}}
@@ -283,7 +283,8 @@ function gWin(){G.won=true;G.auto=null;snd('win');setPl(G.st.r,G.st.c,.2,0);cons
   let st=m<=par?3:m<=par+2?2:1;if(G.hints)st=1;const M=G.meta;let bonus='';
   const btns=[{t:t('again'),fn:gReset}];
   if(M.mode==='play'){const p=curPlace();const k=p.id+'-'+M.li;if(!G.hints)S.clean[k]=1;if(st===3&&(S.stars[k]||0)<3){S.tokens++;bonus=`<div class="bonus">${coin()} ${t('tokenBonus')}</div>`}S.stars[k]=Math.max(S.stars[k]||0,st);persist();gNextBtn();
-    const nx=nextNormal(p,M.li);btns.push(nx>=0?{t:t('nextLv'),cls:'gold',fn:()=>playPlace(nx)}:{t:t('placeDone'),cls:'gold',fn:gBack})}
+    if(p.levels[M.li].secret){const o=M.from!=null?M.from:prevNormal(p,M.li);if(o>=0){btns.push({t:'↩ '+t('backToLv',{n:lvName(p.levels[o],p,o)}),cls:'gold',fn:()=>playPlace(o)})}else btns.push({t:t('toPlace'),cls:'gold',fn:gBack})}
+    else{const nx=nextNormal(p,M.li);btns.push(nx>=0?{t:t('nextLv'),cls:'gold',fn:()=>playPlace(nx)}:{t:t('placeDone'),cls:'gold',fn:gBack})}}
   else if(M.mode==='endless'){btns.push({t:'💾 '+t('rndSaveBtn'),keep:true,fn:rndSave});btns.push({t:t('newLv'),cls:'gold',fn:()=>endless(M.n+1)});btns.push({t:'⚙ '+t('rndOptBtn'),fn:rndDlg})}
   else if(M.mode==='test')btns.push({t:t('toEditor'),cls:'gold',fn:gBack});
   else btns.push({t:t('toPlace'),cls:'gold',fn:gBack});
@@ -320,6 +321,7 @@ function mystSparks(board,on){board.querySelectorAll('.myst').forEach(e=>e.remov
   for(let i=0;i<14;i++){const sp=document.createElement('i');sp.className='myst';sp.style.left=(R()*100)+'%';sp.style.top=(R()*100)+'%';sp.style.animationDelay=(-R()*6)+'s';sp.style.animationDuration=(4+R()*4)+'s';board.appendChild(sp)}}
 function secretBump(r,c,d){if(!G||!G.sec||G.ghost)return;const nn=nxt(G.P,r,c,d);if(!nn)return;const[nr,nc]=nn;const v=G.sec[nr]&&G.sec[nr][nc];
   if(v!=='J'&&v!=='Y')return;if(!WALL.includes(G.P.g[nr][nc]))return;const k=nr+','+nc;if((G.hits[k]||0)>=3)return;
+  if(v==='J'){const lk0=levelKey();if(lk0&&lk0!=='bau'&&S.gems[lk0+'-'+k])return}
   G.hits[k]=(G.hits[k]||0)+1;snd('crack');$('gBoard').classList.remove('shake');void $('gBoard').offsetWidth;$('gBoard').classList.add('shake');
   if(G.hits[k]<3){gDraw();return}
   const lk=levelKey(),cell=$('gIn'),fx=document.createElement('canvas');fx.width=fx.height=16;fx.className=v==='J'?'gemfx':'portalfx2';fx.getContext('2d').drawImage(v==='J'?GEM:PORTAL,0,0);
@@ -330,7 +332,7 @@ function secretBump(r,c,d){if(!G||!G.sec||G.ghost)return;const nn=nxt(G.P,r,c,d)
   snd('tele');setTimeout(()=>snd('win'),250);G.busy=true;const M=G.meta,g0=G;
   setTimeout(()=>{if(G!==g0)return;fx.remove();
     if(M.mode==='play'){const p=curPlace(),si=secretAfter(p.levels,M.li);if(si<0){G.busy=false;toast(t('portalNoTarget'));return}
-      if(!S.portals[p.id+'-'+si]){S.portals[p.id+'-'+si]=1;stat('portals');persist()}secretTrans(()=>playPlace(si))}
+      if(!S.portals[p.id+'-'+si]){S.portals[p.id+'-'+si]=1;stat('portals');persist()}secretTrans(()=>playPlace(si,M.li))}
     else{const o=M.mode==='test'?S.bau.find(x=>x.id===E.ortId):curOrt();const li=o?o.levels.findIndex(m=>m.id===(M.mode==='test'?E.id:M.lid)):-1,si=o&&li>=0?secretAfter(o.levels,li):-1;
       if(si<0){G.busy=false;toast(t('portalNoTarget'));return}const m=o.levels[si];secretTrans(()=>play({map:m.map,wrap:m.wrap,sec:m.sec,secret:true},{mode:'bau',lid:m.id,title:m.name}))}},900)}
 // Geisterlauf: die kürzeste Lösung wird als Geist vorgespielt (kostet 3 Eistaler, beim Bauen gratis)

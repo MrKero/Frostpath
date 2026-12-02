@@ -49,5 +49,11 @@ runW(['S><...'],[R],(s,l)=>l.res==='loop','Spikes: Pfeile im Kreis = gefangen');
 runW(['S>#...'],[R],(s)=>s.c===1,'Spikes: Pfeil gegen Wand – bleibt auf Pfeil');
 runW(['S>x...'],[R],(s,l)=>l.res==='fall','Spikes: Pfeil in Stacheln');
 runW(['S.....'],[R],(s)=>s.c===1,'Spikes: normaler Schritt');
+// 2.12.1: Bröckelwand nur mit Anlauf freisetzen
+runW2=(map,moves,check,name)=>{n++;const P=prep({map});let st=initState(P),last;for(const d of moves){last=step(P,st,d);if(last.res==='move')st=last.st;else break}if(!check(st,last)){fails++;console.log('FAIL',name,st.r,st.c,last&&last.res)}};
+runW2(['Sr...'],[R],(s,l)=>l.res==='none'&&s.rb[0]===0,'Bröckelwand direkt daneben: zerfällt nicht');
+runW2(['S.r..'],[R],(s,l)=>l.res==='move'&&s.rb[0]===1,'Bröckelwand mit Anlauf: zerfällt');
+runW2(['S.r..'],[R,R],(s,l)=>l.res==='fall'&&l.kind==='spike','zerfallene Bröckelwand vom Nachbarfeld: tödlich');
+runW2(['S3...'],[R],(s,l)=>l.res==='fall','Stachelblock direkt daneben: weiterhin tödlich');
 console.log(n-fails+'/'+n+' ok');
 if(fails)process.exitCode=1;

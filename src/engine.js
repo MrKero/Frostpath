@@ -82,7 +82,8 @@ function step(P,st0,d,walk){
     if(WALL.includes(t))break;
     if(t==='u'&&st.fl[P.water.get(idx)]===2)break;
     if(t in DSPIKE){if(d===OPP[DSPIKE[t]]){path.push({r:nr,c:nc,d,wrap});st.r=nr;st.c=nc;return{res:'fall',kind:'spike',path,st}}break}
-    if(t==='r'){const bi=P.brittle.get(idx);if(!st.rb[bi]){st.rb[bi]=1;crumble=idx;path[path.length-1].crumble=idx;break}path.push({r:nr,c:nc,d,wrap});st.r=nr;st.c=nc;return{res:'fall',kind:'spike',path,st}}
+    if(t==='r'){const bi=P.brittle.get(idx);if(!st.rb[bi]){if(!moved)break; // Bröckelwand zerfällt nur mit Anlauf; aus dem Stand passiert nichts
+      st.rb[bi]=1;crumble=idx;path[path.length-1].crumble=idx;break}path.push({r:nr,c:nc,d,wrap});st.r=nr;st.c=nc;return{res:'fall',kind:'spike',path,st}}
     if(cube3.has(idx)){if(cube3.get(idx)===OPP[d]){st.r=r;st.c=c;path[path.length-1].stab=idx;return{res:'fall',kind:'spike',path,st}}st.r=r;st.c=c;cube=pushCube(P,st,nr,nc,d,3);break}
     if(t==='l'&&!st.lk[P.locks.get(idx)]){if(st.kh>0&&!cubeSet.has(idx)&&!cube2Set.has(idx)){st.kh--;st.lk[P.locks.get(idx)]=1;path[path.length-1].unlock=idx}else break}
     if(cubeSet.has(idx)||cube2Set.has(idx)){st.r=r;st.c=c;cube=pushCube(P,st,nr,nc,d,cube2Set.has(idx));break}

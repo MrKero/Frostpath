@@ -2,6 +2,14 @@
 
 Alle Versionen von Frostpath (bis 2.8 „Eisrutsche“), neueste zuerst.
 
+## 2.12.2
+
+- Korrektur: Stachelblock wieder wie vorher, stattdessen zerfällt die Bröckelwand nur mit Anlauf
+
+## 2.12.1
+
+- Risse verschwinden beim Neustart, nach einem Geheimlevel zurück zum Ausgangslevel, Bröckelwand zerfällt nur mit Anlauf
+
 ## 2.12.0
 
 - Vier neue Musikstücke: Polarnacht, Eisvogel, Gletscherwind und Nordlicht-Walzer
